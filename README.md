@@ -104,6 +104,10 @@ On the firewall, first as parallel instances, then in place of the packaged bina
 
 The valid zones come from three independent signers (Cloudflare, Shumon Huque, Loop).
 
+dnscheck.tools from a browser on the network, after the patches (addresses and resolvers blurred):
+
+<img alt="dnscheck.tools with the MLDSA44 rows passing" src="screenshots/dnscheck-mldsa44-pass.png" />
+
 ## Tested versions
 
 | Component | Version |
