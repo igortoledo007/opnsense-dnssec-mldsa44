@@ -1,0 +1,84 @@
+diff -ruN a/dnscrypt-proxy/common.go b/dnscrypt-proxy/common.go
+--- a/dnscrypt-proxy/common.go
++++ b/dnscrypt-proxy/common.go
+@@ -35,10 +35,13 @@
+ )
+ 
+ var (
+-	CertMagic               = [4]byte{0x44, 0x4e, 0x53, 0x43}
+-	ServerMagic             = [8]byte{0x72, 0x36, 0x66, 0x6e, 0x76, 0x57, 0x6a, 0x38}
+-	MinDNSPacketSize        = 12 + 5
+-	MaxDNSPacketSize        = 4096
++	CertMagic        = [4]byte{0x44, 0x4e, 0x53, 0x43}
++	ServerMagic      = [8]byte{0x72, 0x36, 0x66, 0x6e, 0x76, 0x57, 0x6a, 0x38}
++	MinDNSPacketSize = 12 + 5
++	MaxDNSPacketSize = 4096
++	// Largest response accepted over a stream transport (TCP, DoH, ODoH)
++	// and relayed to a TCP client: the limit of the 2-octet length prefix.
++	MaxDNSTCPPacketSize     = 65535
+ 	MaxDNSUDPPacketSize     = 4096
+ 	MaxDNSUDPSafePacketSize = 1252
+ 	InitialMinQuestionSize  = 512
+@@ -66,7 +69,7 @@
+ }
+ 
+ func ReadPrefixed(conn *net.Conn) ([]byte, error) {
+-	buf := make([]byte, 2+MaxDNSPacketSize)
++	buf := make([]byte, 2+MaxDNSTCPPacketSize)
+ 	packetLength, pos := -1, 0
+ 	for {
+ 		readnb, err := (*conn).Read(buf[pos:])
+@@ -76,7 +79,7 @@
+ 		pos += readnb
+ 		if pos >= 2 && packetLength < 0 {
+ 			packetLength = int(binary.BigEndian.Uint16(buf[0:2]))
+-			if packetLength > MaxDNSPacketSize-1 {
++			if packetLength > MaxDNSTCPPacketSize {
+ 				return buf, errors.New("Packet too large")
+ 			}
+ 			if packetLength < MinDNSPacketSize {
+diff -ruN a/dnscrypt-proxy/crypto.go b/dnscrypt-proxy/crypto.go
+--- a/dnscrypt-proxy/crypto.go
++++ b/dnscrypt-proxy/crypto.go
+@@ -140,7 +140,7 @@
+ 	serverMagicLen := len(ServerMagic)
+ 	responseHeaderLen := serverMagicLen + NonceSize
+ 	if len(encrypted) < responseHeaderLen+TagSize+int(MinDNSPacketSize) ||
+-		len(encrypted) > responseHeaderLen+TagSize+int(MaxDNSPacketSize) ||
++		len(encrypted) > responseHeaderLen+TagSize+int(MaxDNSTCPPacketSize) ||
+ 		!bytes.Equal(encrypted[:serverMagicLen], ServerMagic[:]) {
+ 		return encrypted, errors.New("Invalid message size or prefix")
+ 	}
+diff -ruN a/dnscrypt-proxy/proxy.go b/dnscrypt-proxy/proxy.go
+--- a/dnscrypt-proxy/proxy.go
++++ b/dnscrypt-proxy/proxy.go
+@@ -882,7 +882,7 @@
+ 	}
+ 
+ 	// Validate the response before sending
+-	if len(response) < MinDNSPacketSize || len(response) > MaxDNSPacketSize {
++	if len(response) < MinDNSPacketSize || len(response) > MaxDNSTCPPacketSize {
+ 		if len(response) == 0 {
+ 			pluginsState.returnCode = PluginsReturnCodeNotReady
+ 		} else {
+diff -ruN a/dnscrypt-proxy/query_processing.go b/dnscrypt-proxy/query_processing.go
+--- a/dnscrypt-proxy/query_processing.go
++++ b/dnscrypt-proxy/query_processing.go
+@@ -240,7 +240,7 @@
+ 		return nil, err
+ 	}
+ 
+-	if len(response) < MinDNSPacketSize || len(response) > MaxDNSPacketSize {
++	if len(response) < MinDNSPacketSize || len(response) > MaxDNSTCPPacketSize {
+ 		pluginsState.returnCode = PluginsReturnCodeParseError
+ 		pluginsState.ApplyLoggingPlugins(&proxy.pluginsGlobals)
+ 		serverInfo.noticeFailure(proxy)
+@@ -307,7 +307,7 @@
+ 	clientAddr *net.Addr,
+ 	clientPc net.Conn,
+ ) {
+-	if len(response) < MinDNSPacketSize || len(response) > MaxDNSPacketSize {
++	if len(response) < MinDNSPacketSize || len(response) > MaxDNSTCPPacketSize {
+ 		if len(response) == 0 {
+ 			pluginsState.returnCode = PluginsReturnCodeNotReady
+ 		} else {
