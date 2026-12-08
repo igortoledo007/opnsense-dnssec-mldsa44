@@ -27,11 +27,27 @@ OPNsense, Unbound or dnscrypt-proxy feature, and I do not recommend running it i
 
 Each patch is licensed like the project it modifies: BSD 3-Clause for Unbound, ISC for dnscrypt-proxy.
 
+## Specification
+
+There is no RFC for ML-DSA in DNSSEC yet. The implementation follows an IETF Internet-Draft:
+
+| Document | What it defines |
+|---|---|
+| [draft-westerbaan-dnssec-mldsa](https://datatracker.ietf.org/doc/draft-westerbaan-dnssec-mldsa/) | ML-DSA-44 in DNSKEY, DS and RRSIG records. Individual draft, not adopted by a working group. Written against revision 03; revision 04 (11 August 2026, expires 12 February 2027) states that it is compatible and records the assigned number. |
+| DNSSEC algorithm number 18, mnemonic `MLDSA44` | The code point, as recorded in revision 04 of the draft for the IANA "DNS Security Algorithm Numbers" registry. |
+| [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) | ML-DSA itself: key generation, signing, verification and the byte encodings (sections 5 and 7.2). |
+| [RFC 4034](https://www.rfc-editor.org/rfc/rfc4034), section 3.1.8.1 | The data that an RRSIG signs. Unchanged. |
+| [RFC 4033](https://www.rfc-editor.org/rfc/rfc4033), [RFC 4035](https://www.rfc-editor.org/rfc/rfc4035) | DNSSEC in general. |
+| [RFC 8080](https://www.rfc-editor.org/rfc/rfc8080) | Ed25519 and Ed448 in DNSSEC, the closest precedent: a raw public key and a signature made without a separate digest. |
+
+A draft can change or expire. If the encoding or the number changes before publication as an RFC, these patches
+would need to follow.
+
 ## Implementation
 
 ### Unbound
 
-Follows `draft-westerbaan-dnssec-mldsa-03`:
+Follows `draft-westerbaan-dnssec-mldsa` (see Specification above):
 
 - DNSKEY public key: the raw 1312-byte FIPS 204 encoding. Signature: 2420 bytes.
 - "Pure" ML-DSA with an empty context string, over the usual RRSIG data.
