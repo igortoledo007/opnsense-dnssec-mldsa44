@@ -126,7 +126,8 @@ The valid zones come from three independent signers (Cloudflare, Shumon Huque, L
 The table was first recorded with Unbound 1.26.2. With 1.26.3 (12 December 2026) the unit tests pass and the zones above
 gave the same results, with one exception after the final restart: `dual-valid.mldsa44.dnstest.dev` returned SERVFAIL
 ("signature expired"), because the upstream resolver was still serving a DNSKEY whose signature had expired on
-9 December. It validated in the parallel instance a few minutes earlier. dnscheck.tools was not repeated with 1.26.3.
+9 December. It validated in the parallel instance a few minutes earlier. dnscheck.tools was repeated with 1.26.3
+and still passes.
 
 dnscheck.tools from a browser on the network, after the patches (addresses and resolvers blurred):
 
