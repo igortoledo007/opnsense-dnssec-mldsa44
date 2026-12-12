@@ -16,13 +16,16 @@ OPNsense, Unbound or dnscrypt-proxy feature, and I do not recommend running it i
   it can be done.
 - **No urgency.** No production zone uses algorithm 18 today, and a signature only has to hold while it is valid.
 - **Updates undo it.** A firmware update that touches `unbound` or `dnscrypt-proxy2` replaces the binaries, and the
-  firmware health check reports them as modified.
+  firmware health check reports them as modified. Unbound keeps running the old binary from memory until it is
+  restarted, so a DNS test alone does not show that the patch is gone: check the installed file too.
+- **Use Unbound 1.26.3.** It is a security release (11 CVEs, 9 December 2026). The patch made for 1.26.2 applies to it
+  unchanged, because the six source files it touches are identical in both versions.
 
 ## What is here
 
 | File | Applies to | What it does |
 |---|---|---|
-| `patches/unbound-1.26.2-mldsa44.patch` | Unbound 1.26.2 | Validates ML-DSA-44 signatures through OpenSSL 3.5 or newer. 57 lines in 6 files, plus a unit test. |
+| `patches/unbound-1.26.2-mldsa44.patch` | Unbound 1.26.2 and 1.26.3 | Validates ML-DSA-44 signatures through OpenSSL 3.5 or newer. 57 lines in 6 files, plus a unit test. |
 | `patches/dnscrypt-proxy-2.1.15-maxsize.patch` | dnscrypt-proxy 2.1.15 | Accepts responses up to 65535 bytes on stream transports. One new constant, six changed lines, 4 files. |
 
 Each patch is licensed like the project it modifies: BSD 3-Clause for Unbound, ISC for dnscrypt-proxy.
@@ -80,7 +83,7 @@ padding stay at 4096, and a UDP client still gets a truncated answer and retries
 Unbound, with the configure line printed by `unbound -V` on the firewall plus the define:
 
 ```sh
-tar xzf unbound-1.26.2.tar.gz && cd unbound-1.26.2
+tar xzf unbound-1.26.3.tar.gz && cd unbound-1.26.3
 patch -p1 < ../patches/unbound-1.26.2-mldsa44.patch
 ./configure <the arguments from "unbound -V"> CPPFLAGS="-DUSE_MLDSA44"
 make unbound unittest && ./unittest
@@ -120,6 +123,11 @@ On the firewall, first as parallel instances, then in place of the packaged bina
 
 The valid zones come from three independent signers (Cloudflare, Shumon Huque, Loop).
 
+The table was first recorded with Unbound 1.26.2. With 1.26.3 (12 December 2026) the unit tests pass and the zones above
+gave the same results, with one exception after the final restart: `dual-valid.mldsa44.dnstest.dev` returned SERVFAIL
+("signature expired"), because the upstream resolver was still serving a DNSKEY whose signature had expired on
+9 December. It validated in the parallel instance a few minutes earlier. dnscheck.tools was not repeated with 1.26.3.
+
 dnscheck.tools from a browser on the network, after the patches (addresses and resolvers blurred):
 
 <img alt="dnscheck.tools with the MLDSA44 rows passing" src="screenshots/dnscheck-mldsa44-pass.png" />
@@ -128,8 +136,8 @@ dnscheck.tools from a browser on the network, after the patches (addresses and r
 
 | Component | Version |
 |---|---|
-| OPNsense | 26.7.11 (amd64), FreeBSD 15.1 |
-| Unbound | 1.26.2 (package `unbound-1.26.2_1`) |
+| OPNsense | 26.7.11 and 26.7.11p1 (amd64), FreeBSD 15.1 |
+| Unbound | 1.26.2 (package `unbound-1.26.2_1`) and 1.26.3 (package `unbound-1.26.3`) |
 | dnscrypt-proxy | 2.1.15 (package `dnscrypt-proxy2-2.1.15_11`), built with Go 1.27.4 |
 | OpenSSL | 3.5.10 |
 
