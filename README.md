@@ -21,6 +21,26 @@ OPNsense, Unbound or dnscrypt-proxy feature, and I do not recommend running it i
 - **Use Unbound 1.26.3.** It is a security release (11 CVEs, 9 December 2026). The patch made for 1.26.2 applies to it
   unchanged, because the six source files it touches are identical in both versions.
 
+## Pre-built Unbound
+
+For OPNsense 26.7 (amd64) with the package `unbound-1.26.3`, as root on the firewall, one line:
+
+```sh
+fetch -o - https://raw.githubusercontent.com/igortoledo007/opnsense-dnssec-mldsa44/main/get.sh | sh
+```
+
+[get.sh](get.sh) downloads the release, checks it against the checksum written in the script and runs
+[install.sh](install.sh), which refuses any other Unbound package version, keeps the original as
+`/usr/local/sbin/unbound.orig`, restarts Unbound if it was running and puts the original back if it does not start. The
+configuration is not changed. To undo, the same line ending in `| sh -s -- --remove`.
+
+Check: `drill -D valid.mldsa44.dnstest.dev @127.0.0.1` must show the `ad` flag, and
+`drill -D invalid.mldsa44.dnstest.dev @127.0.0.1` must return SERVFAIL.
+
+The release holds the Unbound binary only. The dnscrypt-proxy side (large responses) is part of
+[opnsense-dnscrypt-proxy-pq](https://github.com/igortoledo007/opnsense-dnscrypt-proxy-pq). The binary is not signed and
+is not an official OPNsense or NLnet Labs build.
+
 ## What is here
 
 | File | Applies to | What it does |
