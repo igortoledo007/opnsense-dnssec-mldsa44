@@ -25,6 +25,7 @@ K
 	fetch -q -o "$T/$N.tar.gz.sig" "$BASE/$N.tar.gz.sig" || { echo "signature download failed, nothing changed" >&2; exit 1; }
 	openssl pkeyutl -verify -rawin -pubin -inkey "$T/key.pub" -in "$T/$N.tar.gz" -sigfile "$T/$N.tar.gz.sig" >/dev/null 2>&1 ||
 		{ echo "signature check failed, nothing changed" >&2; exit 1; }
+	echo "signature ok (Ed25519 key f4b8106502ac77152453e15664e876e3e3490d6225cbb8d5ab3df3dc4b52c521)"
 	tar xzf "$T/$N.tar.gz" -C "$T" || exit 1
 	sh "$T/$N/install.sh" "$@" || exit 1
 }
