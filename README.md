@@ -165,6 +165,16 @@ dnscheck.tools from a browser on the network, after the patches (addresses and r
 Not tested on any other version or architecture. Not tested: Unbound as a full recursive resolver without a
 forwarder, the NSS and Nettle crypto backends, and long-term operation.
 
+## Signature
+
+Every release file has a detached Ed25519 signature beside it (`<file>.sig`), made with the key in
+[igortoledo-pkg.pub](igortoledo-pkg.pub). SHA-256 of the public key (DER): `f4b8106502ac77152453e15664e876e3e3490d6225cbb8d5ab3df3dc4b52c521`.
+The one-line installer checks it before installing. By hand, with the OpenSSL that ships with OPNsense:
+
+```sh
+openssl pkeyutl -verify -rawin -pubin -inkey igortoledo-pkg.pub -in <file> -sigfile <file>.sig
+```
+
 ## Credits
 
 Unbound is developed by NLnet Labs. dnscrypt-proxy is developed by Frank Denis and contributors. The test vector is
